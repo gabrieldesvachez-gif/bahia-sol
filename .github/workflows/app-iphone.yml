@@ -1,0 +1,38 @@
+# Fabrique la vraie app iPhone (BahiaSol.ipa) sur un Mac de GitHub, à chaque mise à jour du jeu.
+name: App iPhone
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version de Xcode
+        run: xcodebuild -version
+
+      - name: Mettre le jeu dans l'app
+        run: cp index.html ios/BahiaSol/BahiaSol.html
+
+      - name: Compiler l'app (non signée)
+        working-directory: ios
+        run: |
+          xcodebuild -project BahiaSol.xcodeproj -target BahiaSol -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Fabriquer BahiaSol.ipa
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/BahiaSol.app Payload/
+          zip -qry BahiaSol.ipa Payload
+          ls -lh BahiaSol.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BahiaSol-ipa
+          path: ios/BahiaSol.ipa
+          retention-days: 90
